@@ -61,9 +61,32 @@ cmd_scan() {
     local i; i=$(def_iface "${1:-}")
     [[ -n "$i" ]] || { echo "$PROG: no wireless interface" >&2; return 1; }
     if command -v "$IW" >/dev/null 2>&1; then
-        "$IW" dev "$i" scan 2>/dev/null | grep -E 'BSS|SSID|signal|freq' | head -40
+        "$IW" dev "$i" scan 2>/dev/null | awk '
+            function emit() { if (ssid != "" || sig != "") printf "%s|%s|%s|%s\n", sig, freq, ssid, sec }
+            /^BSS / { emit(); ssid=""; sig=""; freq=""; sec="open"; next }
+            /freq:/    { if (match($0, /[0-9]+\.[0-9]+/)) freq=substr($0,RSTART,RLENGTH)+0; next }
+            /signal:/ { if (match($0, /-?[0-9]+\.[0-9]+/)) sig=substr($0,RSTART,RLENGTH)+0; next }
+            /SSID:/    { sub(/^[ \t]*SSID:[ \t]*/,""); gsub(/^["\x27]|["\x27]$/,""); ssid=$0; next }
+            /capability:/ { if ($0 ~ /Privacy/) sec="enc"; next }
+            END { emit() }
+        ' | sort -t'|' -k1,1rn | awk -F'|' '{
+            f=$2+0; ch=int(f/1000-2400+1); if (ch<1) ch=int((f-5000)/5);
+            name=($3=="")?"(hidden)":$3;
+            printf "%-7s %-8s ch%-4s %-4s %s\n", $1"dBm", name, ch, ($4=="enc"?"WPA":"open"), f"MHz"
+        }' | head -30
     else
-        iwlist "$i" scan 2>/dev/null | grep -E 'ESSID|Signal level|Frequency' | head -40
+        iwlist "$i" scan 2>/dev/null | awk '
+            function emit() { if (ssid != "" || sig != "") printf "%s|%s|%s|%s\n", sig, freq, ssid, sec }
+            /Frequency:/ { if (match($0, /[0-9.]+/)) freq=substr($0,RSTART,RLENGTH)+0; next }
+            /Signal level=/ { line=$0; sub(/.*Signal level=/,"",line); if (match(line, /-?[0-9]+/)) sig=substr(line,RSTART,RLENGTH)"dBm"; next }
+            /ESSID:/    { sub(/^[ \t]*ESSID:[ \t]*/,""); gsub(/^["\x27]|["\x27]$/,""); ssid=$0; next }
+            /Encryption key:/ { if ($0 ~ /off/) sec="open"; else sec="enc"; next }
+            /Cell / { emit(); ssid=""; sig=""; freq=""; sec="open"; next }
+            END { emit() }
+        ' | sort -t'|' -k1,1rn | awk -F'|' '{
+            name=($3=="")?"(hidden)":$3;
+            printf "%-7s %-12s %-9s %s\n", $1, name, $2"GHz", ($4=="enc"?"WPA":"open")
+        }' | head -30
     fi
 }
 
