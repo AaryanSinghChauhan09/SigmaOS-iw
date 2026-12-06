@@ -58,7 +58,7 @@ cmd_devs() {
 
 cmd_scan() {
     have || return 2
-    local i; i=$(def_iface "$1")
+    local i; i=$(def_iface "${1:-}")
     [[ -n "$i" ]] || { echo "$PROG: no wireless interface" >&2; return 1; }
     if command -v "$IW" >/dev/null 2>&1; then
         "$IW" dev "$i" scan 2>/dev/null | grep -E 'BSS|SSID|signal|freq' | head -40
@@ -69,14 +69,14 @@ cmd_scan() {
 
 cmd_link() {
     have || return 2
-    local i; i=$(def_iface "$1")
+    local i; i=$(def_iface "${1:-}")
     [[ -n "$i" ]] || { echo "$PROG: no wireless interface" >&2; return 1; }
     "$IW" dev "$i" link 2>/dev/null || iwconfig "$i" 2>/dev/null | head -10
 }
 
 cmd_signal() {
     have || return 2
-    local i; i=$(def_iface "$1")
+    local i; i=$(def_iface "${1:-}")
     [[ -n "$i" ]] || { echo "$PROG: no wireless interface" >&2; return 1; }
     "$IW" dev "$i" link 2>/dev/null | grep -E 'signal|SSID|freq' || \
     iwconfig "$i" 2>/dev/null | grep -E 'Quality|Signal|ESSID'
@@ -84,7 +84,7 @@ cmd_signal() {
 
 cmd_channels() {
     have || return 2
-    local i; i=$(def_iface "$1")
+    local i; i=$(def_iface "${1:-}")
     [[ -n "$i" ]] || { echo "$PROG: no wireless interface" >&2; return 1; }
     "$IW" phy 2>/dev/null | grep -A30 'Frequencies' | head -35 || \
     iwlist "$i" frequency 2>/dev/null | head -15 || \
