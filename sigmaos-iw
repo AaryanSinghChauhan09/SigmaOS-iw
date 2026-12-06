@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# sigmaos-iw — wireless interface info for SigmaOS.
+# Scan networks, show link info, signal levels, supported channels.
+# Inspired by iw(8), iwconfig(8), wavemon, and NetworkManager wifi.
+#
+# Commands:
+#   sigmaos-iw devs                  List wireless interfaces
+#   sigmaos-iw scan [IFACE]          Scan for networks
+#   sigmaos-iw link [IFACE]          Current connection info
+#   sigmaos-iw signal [IFACE]        Signal strength
+#   sigmaos-iw channels [IFACE]      Supported/regulatory channels
+#   -h, --help                       Show this help
+#
+# Exit code: 0 ok, 1 usage, 2 iw missing.
+
+set -u
+PROG="sigmaos-iw"
+IW="${SIGMAOS_IW:-iw}"
+IWCONFIG="${SIGMAOS_IWCONFIG:-iwconfig}"
+
+usage() {
+    cat <<EOF
+Usage: $PROG <command> [IFACE]
+
+  devs      List wireless interfaces
+  scan      Scan for networks
+  link      Current link info
+  signal    Signal strength
+  channels  Supported channels
+  -h, --help
+EOF
+}
+
+pick_iw() {
+    command -v "$IW" >/dev/null 2>&1 && { echo "$IW"; return 0; }
+    command -v "$IWCONFIG" >/dev/null 2>&1 && { echo "$IWCONFIG"; return 0; }
+    return 1
+}
+have() { pick_iw >/dev/null 2>&1 || { echo "$PROG: neither iw nor iwconfig installed" >&2; return 2; }; }
+
+def_iface() {
+    local i="${1:-}"
+    if [[ -z "$i" ]]; then
+        i=$("$IW" dev 2>/dev/null | awk '/Interface/{print $2; exit}')
+        [[ -z "$i" ]] && i=$(iwconfig 2>/dev/null | awk '/IEEE 802.11/{print $1; exit}')
+    fi
+    echo "$i"
+}
+
+cmd_devs() {
+    have || return 2
+    if command -v "$IW" >/dev/null 2>&1; then
+        "$IW" dev
+    else
+        iwconfig 2>/dev/null | grep -A4 'IEEE 802.11'
+    fi
+}
+
+cmd_scan() {
+    have || return 2
+    local i; i=$(def_iface "$1")
+    [[ -n "$i" ]] || { echo "$PROG: no wireless interface" >&2; return 1; }
+    if command -v "$IW" >/dev/null 2>&1; then
+        "$IW" dev "$i" scan 2>/dev/null | grep -E 'BSS|SSID|signal|freq' | head -40
+    else
+        iwlist "$i" scan 2>/dev/null | grep -E 'ESSID|Signal level|Frequency' | head -40
+    fi
+}
+
+cmd_link() {
+    have || return 2
+    local i; i=$(def_iface "$1")
+    [[ -n "$i" ]] || { echo "$PROG: no wireless interface" >&2; return 1; }
+    "$IW" dev "$i" link 2>/dev/null || iwconfig "$i" 2>/dev/null | head -10
+}
+
+cmd_signal() {
+    have || return 2
+    local i; i=$(def_iface "$1")
+    [[ -n "$i" ]] || { echo "$PROG: no wireless interface" >&2; return 1; }
+    "$IW" dev "$i" link 2>/dev/null | grep -E 'signal|SSID|freq' || \
+    iwconfig "$i" 2>/dev/null | grep -E 'Quality|Signal|ESSID'
+}
+
+cmd_channels() {
+    have || return 2
+    local i; i=$(def_iface "$1")
+    [[ -n "$i" ]] || { echo "$PROG: no wireless interface" >&2; return 1; }
+    "$IW" phy 2>/dev/null | grep -A30 'Frequencies' | head -35 || \
+    iwlist "$i" frequency 2>/dev/null | head -15 || \
+    iwreg get 2>/dev/null | head -20
+}
+
+case "${1:-devs}" in
+    devs)     cmd_devs ;;
+    scan)     shift; cmd_scan "$@" ;;
+    link)     shift; cmd_link "$@" ;;
+    signal)   shift; cmd_signal "$@" ;;
+    channels) shift; cmd_channels "$@" ;;
+    -h|--help|help) usage; exit 0 ;;
+    "")       cmd_devs ;;
+    *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
