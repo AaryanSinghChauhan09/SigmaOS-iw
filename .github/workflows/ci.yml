@@ -27,3 +27,6 @@ jobs:
 
       - name: Smoke (--help)
         run: ./sigmaos-iw --help >/dev/null
+
+      - name: Smoke tests
+        run: bash tests/smoke.sh
