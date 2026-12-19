@@ -1,6 +1,6 @@
 ---
 name: sigmaos-iw-maintenance
-description: Maintain SigmaOS-iw (sigmaos): Wireless interface info — scan/link/signal/channels.
+description: "Maintain SigmaOS-iw (sigmaos): Wireless interface info — scan/link/signal/channels."
 ---
 
 # SigmaOS-iw Maintenance & Parity Skill
