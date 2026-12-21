@@ -4,7 +4,7 @@ Wireless interface info — scan/link/signal/channels.
 
 ## Overview
 
-`SigmaOS-iw` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-iw` — Wireless interface info — scan/link/signal/channels. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, tested code, and SigmaOS identity only.
 
