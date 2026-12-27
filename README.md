@@ -2,8 +2,8 @@
 
 - **Description:** Wireless interface info — scan/link/signal/channels.
 - **Kind:** system_tool
-- **Language:** Rust · **Maturity:** Stable
-- **Implementation:** Rust crate — 1 source file(s), ~50 non-empty LOC + shell tool(s): `sigmaos-iw`
+- **Language:** shell · **Maturity:** Stable
+- **Implementation:** shell tool(s): `sigmaos-iw`
 - **Tests:** `tests/` present
 - **Provides:** `wireless`
 
@@ -27,10 +27,6 @@ bash -n clean; live-verified where backend present
 ## Quick start
 
 ```sh
-(no build recipe — see AGENTS.md)
-```
-
-```sh
 ./sigmaos-iw --help
 ```
 
@@ -42,7 +38,8 @@ bash -n clean; live-verified where backend present
 ## Build & Test
 
 ```sh
-(no build recipe — see AGENTS.md)
+bash -n sigmaos-iw
+./sigmaos-iw
 ```
 
 ## Agent notes
