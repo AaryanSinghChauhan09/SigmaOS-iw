@@ -71,7 +71,7 @@ Maintainer: SigmaOS Contributors <sigmaos@users.noreply.github.com>
 Section: utils
 Priority: optional
 Description: Wireless interface info — scan/link/signal/channels
- Wireless interface info — scan/link/signal/channels
+ SigmaOS component: Wireless interface info — scan/link/signal/channels
 CTL
 
 PKG_DESC="$(sed -n 's/^Description: //p' "${STAGE}/DEBIAN/control" | head -1)"
