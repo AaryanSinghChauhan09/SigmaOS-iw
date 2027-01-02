@@ -1,6 +1,7 @@
 ## SigmaOS-iw
 
 - [Home](Home.md)
+- [Development-Plan](Development-Plan.md) — SigmaOS-iw — Development Plan
 - [iw_Wiki](iw_Wiki.md) — SigmaOS-iw Component Wiki
 
 ## Fleet
